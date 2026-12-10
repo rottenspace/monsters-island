@@ -3,6 +3,8 @@ const { app, BrowserWindow, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
+// Prestazioni: usa la scheda video dedicata e non ripiegare sul disegno via software
+try { app.commandLine.appendSwitch('force_high_performance_gpu'); app.commandLine.appendSwitch('ignore-gpu-blocklist'); app.commandLine.appendSwitch('enable-gpu-rasterization'); app.commandLine.appendSwitch('enable-zero-copy'); } catch (e) {}
 
 const BASE = 'https://github.com/rottenspace/monsters-island/releases/download/ultima/';
 const SHELL = 1; // versione del programma Windows: aumentarla solo quando cambia questo file
