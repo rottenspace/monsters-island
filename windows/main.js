@@ -7,7 +7,7 @@ const https = require('https');
 try { app.commandLine.appendSwitch('force_high_performance_gpu'); app.commandLine.appendSwitch('ignore-gpu-blocklist'); app.commandLine.appendSwitch('enable-gpu-rasterization'); app.commandLine.appendSwitch('enable-zero-copy'); } catch (e) {}
 
 const BASE = 'https://github.com/rottenspace/monsters-island/releases/download/ultima/';
-const SHELL = 1; // versione del programma Windows: aumentarla solo quando cambia questo file
+const SHELL = 2; // versione del programma Windows: aumentarla solo quando cambia questo file
 // Versione Steam: il gioco è dentro il programma e lo aggiorna Steam (niente download da GitHub)
 const STEAM = fs.existsSync(path.join(__dirname, 'steam.txt'));
 
