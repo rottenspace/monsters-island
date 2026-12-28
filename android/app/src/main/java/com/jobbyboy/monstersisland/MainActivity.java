@@ -30,7 +30,7 @@ import java.net.URL;
 
 public class MainActivity extends Activity {
     // Versione del "guscio" Android: va aumentata solo quando cambia questo file Java.
-    static final int SHELL = 5;
+    static final int SHELL = 6;
     // APK di prova (debug): annunci di PROVA di Google. Versione Google Play (release): annunci veri.
     static final String AD_INTER = BuildConfig.PLAY_STORE ? "ca-app-pub-7619205583660579/2504489698" : "ca-app-pub-3940256099942544/1033173712";
     static final String AD_REWARD = BuildConfig.PLAY_STORE ? "ca-app-pub-7619205583660579/1860270679" : "ca-app-pub-3940256099942544/5224354917";
@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new AdsBridge(), "NativeAds");
-        try { com.google.android.gms.ads.MobileAds.initialize(this, st -> { runOnUiThread(() -> { loadInter(); loadReward(); }); }); } catch (Throwable t) {}
+        gatherConsent();
         web.setVisibility(View.INVISIBLE);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
 
@@ -216,6 +216,25 @@ public class MainActivity extends Activity {
     }
 
 
+
+    // Consenso privacy (GDPR, finestra di Google UMP): gli annunci partono solo dopo
+    private com.google.android.ump.ConsentInformation consent;
+    private boolean adsStarted = false;
+    private void startAds() {
+        if (adsStarted) return; adsStarted = true;
+        try { com.google.android.gms.ads.MobileAds.initialize(this, st -> { runOnUiThread(() -> { loadInter(); loadReward(); }); }); } catch (Throwable t) {}
+    }
+    private boolean canAds() { try { return consent != null && consent.canRequestAds(); } catch (Throwable t) { return false; } }
+    private void gatherConsent() {
+        try {
+            consent = com.google.android.ump.UserMessagingPlatform.getConsentInformation(this);
+            com.google.android.ump.ConsentRequestParameters p = new com.google.android.ump.ConsentRequestParameters.Builder().build();
+            consent.requestConsentInfoUpdate(this, p,
+                () -> com.google.android.ump.UserMessagingPlatform.loadAndShowConsentFormIfRequired(this, err -> { immersive(); if (canAds()) startAds(); }),
+                err -> { if (canAds()) startAds(); });
+            if (canAds()) startAds();
+        } catch (Throwable t) { startAds(); }
+    }
     private com.google.android.gms.ads.AdRequest req() { return new com.google.android.gms.ads.AdRequest.Builder().build(); }
     private void loadInter() {
         try { com.google.android.gms.ads.interstitial.InterstitialAd.load(this, AD_INTER, req(), new com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback() {
@@ -233,6 +252,12 @@ public class MainActivity extends Activity {
     class AdsBridge {
         @android.webkit.JavascriptInterface public boolean available() { return true; }
         @android.webkit.JavascriptInterface public boolean rewardReady() { return reward != null; }
+        @android.webkit.JavascriptInterface public boolean privacyRequired() {
+            try { return consent != null && consent.getPrivacyOptionsRequirementStatus() == com.google.android.ump.ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED; } catch (Throwable t) { return false; }
+        }
+        @android.webkit.JavascriptInterface public void privacyOptions() {
+            runOnUiThread(() -> { try { com.google.android.ump.UserMessagingPlatform.showPrivacyOptionsForm(MainActivity.this, e -> { immersive(); if (canAds()) startAds(); }); } catch (Throwable t) {} });
+        }
         @android.webkit.JavascriptInterface public void showInterstitial() {
             runOnUiThread(() -> {
                 if (inter == null) { js("adDone('inter',false)"); loadInter(); return; }
