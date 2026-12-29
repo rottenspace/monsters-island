@@ -1,0 +1,42 @@
+name: Applica modifiche
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/applica-modifiche.yml'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  applica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Applica e verifica
+        run: |
+          cat > /tmp/p.b64 <<'DATI'
+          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
+          DATI
+          python3 - <<'PY'
+          import json,gzip,base64,hashlib
+          e=json.loads(gzip.decompress(base64.b64decode(open('/tmp/p.b64').read().strip())))
+          t=open('index.html',encoding='utf-8').read()
+          for a,b in reversed(e):
+              assert t.count(a)==1,'pezzo non trovato'
+              t=t.replace(a,b)
+          d=t.encode('utf-8')
+          assert hashlib.sha256(d).hexdigest()=='8ab4309349f1375fe6652300552e2043624276895b09878fca2178ad00ea5782','risultato diverso'
+          open('index.html','wb').write(d);open('monsters-island.html','wb').write(d)
+          print('ok')
+          PY
+      - name: Salva e compila
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name rottenspace
+          git config user.email rottenspace@users.noreply.github.com
+          git add index.html monsters-island.html
+          git commit -m "Avviso creatura in basso con A/B, avviso scatti non bloccante, rocce solide, corsa dopo 2s, tavolo, barra stamina in casa, barra di caricamento continua, pubblicità ogni ~7 min"
+          git push
+          gh workflow run apk.yml --ref main
+          gh workflow run pages.yml --ref main
