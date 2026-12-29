@@ -1,0 +1,28 @@
+name: Tieni sveglio Supabase
+# Supabase (piano gratuito) mette in pausa il progetto se resta inattivo per giorni.
+# Ogni giorno facciamo una piccola richiesta al database dei salvataggi, così resta acceso.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Richiesta al database
+        env:
+          SB_URL: https://gcuxolvoiebwfklbpxtn.supabase.co
+          SB_KEY: sb_publishable_xti2ojp2A5NW-9yvkW89rg_qdUdAq3w
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -H "apikey: $SB_KEY" "$SB_URL/rest/v1/saves?select=user_id&limit=1")
+            echo "Risposta database: $code"
+            code2=$(curl -s -o /dev/null -w "%{http_code}" -H "apikey: $SB_KEY" "$SB_URL/auth/v1/health")
+            echo "Risposta account: $code2"
+            [ "$code2" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "Supabase non risponde: forse il progetto e' in pausa"; exit 1
